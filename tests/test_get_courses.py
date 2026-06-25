@@ -1,4 +1,17 @@
-from get_courses import select_course_rows
+import csv as _csv
+
+from get_courses import select_course_rows, write_csv
+
+
+def test_write_csv_has_header_and_rows(tmp_path):
+    out = tmp_path / "courses.csv"
+    write_csv([(1, "A", "Yes"), (2, "B", "No")], str(out))
+    with open(out, newline="") as f:
+        rows = list(_csv.reader(f))
+    assert rows[0] == ["Course ID", "Course Name", "Visible"]
+    assert rows[1] == ["1", "A", "Yes"]
+    assert rows[2] == ["2", "B", "No"]
+
 
 def test_default_excludes_hidden():
     courses = [{"id": 1, "fullname": "A", "visible": 1},
