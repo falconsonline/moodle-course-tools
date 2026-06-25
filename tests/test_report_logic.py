@@ -10,3 +10,8 @@ def test_activity_pct_failed_not_completed(report):
 
 def test_activity_pct_all_done(report):
     assert report.activity_completion_pct({1: "Completed", 2: "Completed"}) == 100
+
+def test_read_courses_file_skips_header(report, tmp_path):
+    p = tmp_path / "courseid.txt"
+    p.write_text("Course ID\n206\n14\n\nCourseID\nCourse Name\n54\n")
+    assert report.read_courses_file(str(p)) == ["206", "14", "54"]

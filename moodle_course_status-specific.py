@@ -105,6 +105,19 @@ def ts_to_str(ts):
     return datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M:%S") if ts else ""
 
 
+def read_courses_file(path):
+    """Read course identifiers, skipping blank lines and CSV header rows."""
+    headers = {"course id", "course name", "courseid"}
+    out = []
+    with open(path) as f:
+        for line in f:
+            s = line.strip()
+            if not s or s.lower() in headers:
+                continue
+            out.append(s)
+    return out
+
+
 def activity_completion_pct(a_map):
     """Percentage of completion-tracked activities marked Completed. '' if none tracked."""
     if not a_map:
@@ -638,8 +651,7 @@ def main():
 
     specific_courses = None
     if args.courses_file:
-        with open(args.courses_file) as f:
-            specific_courses = [line.strip() for line in f if line.strip()]
+        specific_courses = read_courses_file(args.courses_file)
 
     allocations_lookup = {}
     if args.allocations:
