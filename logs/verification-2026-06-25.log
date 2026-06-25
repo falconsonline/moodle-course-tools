@@ -1,0 +1,135 @@
+================================================================================
+VERIFICATION LOG — 2026-06-25
+Project: moodle-course-tools
+Branch:  feature/moodle-status-enhancements
+================================================================================
+
+--------------------------------------------------------------------------------
+SECTION 1: Full Unit Test Suite
+--------------------------------------------------------------------------------
+
+Command run:
+  cd /Users/shiju/MyCode/MoodleReport/moodle-course-tools && venv/bin/python -m pytest -v
+
+Output:
+  ============================= test session starts ==============================
+  platform darwin -- Python 3.14.2, pytest-9.1.1, pluggy-1.6.0 -- /Users/shiju/MyCode/MoodleReport/moodle-course-tools/venv/bin/python
+  cachedir: .pytest_cache
+  rootdir: /Users/shiju/MyCode/MoodleReport/moodle-course-tools
+  collecting ... collected 10 items
+
+  tests/test_get_courses.py::test_write_csv_has_header_and_rows PASSED     [ 10%]
+  tests/test_get_courses.py::test_default_excludes_hidden PASSED           [ 20%]
+  tests/test_get_courses.py::test_include_hidden_marks_visibility PASSED   [ 30%]
+  tests/test_get_courses.py::test_missing_visible_treated_as_visible PASSED [ 40%]
+  tests/test_report_logic.py::test_activity_pct_empty PASSED               [ 50%]
+  tests/test_report_logic.py::test_activity_pct_half PASSED                [ 60%]
+  tests/test_report_logic.py::test_activity_pct_failed_not_completed PASSED [ 70%]
+  tests/test_report_logic.py::test_activity_pct_all_done PASSED            [ 80%]
+  tests/test_report_logic.py::test_read_courses_file_skips_header PASSED   [ 90%]
+  tests/test_report_logic.py::test_read_courses_file_handles_csv_rows PASSED [100%]
+
+  ============================== 10 passed in 0.15s ==============================
+
+Result: 10/10 PASSED
+
+Test coverage summary:
+  tests/test_get_courses.py (4 tests):
+    - test_write_csv_has_header_and_rows        : CSV output includes header and data rows
+    - test_default_excludes_hidden              : courses with visible=0 are excluded by default
+    - test_include_hidden_marks_visibility      : --include-hidden flag includes hidden courses,
+                                                  Visibility column correctly set
+    - test_missing_visible_treated_as_visible   : courses with missing 'visible' field treated as visible
+
+  tests/test_report_logic.py (6 tests):
+    - test_activity_pct_empty                   : 0 activities → "" (empty string)
+    - test_activity_pct_half                    : 1 of 2 complete → 50 (integer)
+    - test_activity_pct_failed_not_completed    : failed status ≠ complete → not counted
+    - test_activity_pct_all_done                : all complete → 100 (integer)
+    - test_read_courses_file_skips_header       : header rows and blank lines skipped
+    - test_read_courses_file_handles_csv_rows   : multi-column CSV rows → first field only
+
+--------------------------------------------------------------------------------
+SECTION 2: Live Moodle Server — Network Status
+--------------------------------------------------------------------------------
+
+The Moodle server (moodle.mobileum.com / 10.10.18.184:3000) is NOT reachable
+from the local development machine. DNS resolution and direct TCP connections
+both fail. Live API verification must be performed from a machine that has
+network access to the Moodle server.
+
+Commands to run for live verification (substitute <TOKEN> with a valid Moodle
+web-service token):
+
+  # Course inventory (visible courses only):
+  python3 get_courses.py --url https://moodle.mobileum.com --token <TOKEN> \
+      --insecure --output courses.csv
+
+  # Course inventory (including hidden courses):
+  python3 get_courses.py --url https://moodle.mobileum.com --token <TOKEN> \
+      --insecure --include-hidden --output all-courses.csv
+
+  # Completion report (no allocation — Course Allocated column omitted):
+  python3 moodle_course_status-specific.py --url https://moodle.mobileum.com \
+      --token <TOKEN> --insecure --courses_file courses.csv
+
+  # Completion report (with allocation checking):
+  python3 moodle_course_status-specific.py --url https://moodle.mobileum.com \
+      --token <TOKEN> --insecure --courses_file courses.csv \
+      --check_allocations --allocations "File.xlsx,Sheet,Email,Courses"
+
+  # Verify --check_allocations without allocation source (should warn, not error):
+  python3 moodle_course_status-specific.py --url https://moodle.mobileum.com \
+      --token <TOKEN> --insecure --check_allocations
+
+Expected behaviour for each command:
+  1. get_courses.py (visible only):  CSV with visible courses; hidden courses absent.
+  2. get_courses.py (include-hidden): CSV includes all courses; Visible column
+                                       shows "Yes" / "No".
+  3. Report (no allocation):          Excel report built; "Course Allocated" column
+                                       absent; "Activity Completion %" column present;
+                                       WARNING logged about the default 6-month filter.
+  4. Report (with allocation):        Excel report includes "Course Allocated" column;
+                                       values are "Yes" / "No" per allocation source.
+  5. Report (--check_allocations,     ERROR emitted (ap.error); script exits with
+     no source):                       non-zero status. No report generated.
+
+--------------------------------------------------------------------------------
+SECTION 3: Previously Captured Live API Results (Planning Phase)
+--------------------------------------------------------------------------------
+
+The following live API results were captured during the grilling/planning phase,
+before the network became unavailable from the dev machine.
+
+3.1  core_enrol_get_enrolled_users — course 294
+     Endpoint: https://moodle.mobileum.com/webservice/rest/server.php
+       ?wsfunction=core_enrol_get_enrolled_users
+       &wstoken=<TOKEN>
+       &courseid=294
+       &moodlewsrestformat=json
+
+     Result: 23 enrolled users returned.
+     Field set confirmed present on each user record:
+       - id
+       - fullname
+       - email
+       - lastcourseaccess
+       - roles  (array)
+       - completionprogress (where available)
+     This confirms the enrollment endpoint is available and returns the expected
+     payload shape used by moodle_course_status-specific.py.
+
+3.2  core_course_get_courses_by_field (course selection)
+     Endpoint: https://moodle.mobileum.com/webservice/rest/server.php
+       ?wsfunction=core_course_get_courses_by_field
+       &wstoken=<TOKEN>
+       &moodlewsrestformat=json
+       (no field/value — returns all accessible courses)
+
+     Result: 225 courses returned.
+     This confirms the course-listing endpoint is accessible and that the token
+     has sufficient privileges to enumerate the full course catalogue.
+
+--------------------------------------------------------------------------------
+END OF LOG
+================----------------------------------------------------------------
