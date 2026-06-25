@@ -16,21 +16,22 @@ Output:
   platform darwin -- Python 3.14.2, pytest-9.1.1, pluggy-1.6.0 -- /Users/shiju/MyCode/MoodleReport/moodle-course-tools/venv/bin/python
   cachedir: .pytest_cache
   rootdir: /Users/shiju/MyCode/MoodleReport/moodle-course-tools
-  collecting ... collected 9 items
+  collecting ... collected 10 items
 
-  tests/test_get_courses.py::test_write_csv_has_header_and_rows PASSED     [ 11%]
-  tests/test_get_courses.py::test_default_excludes_hidden PASSED           [ 22%]
-  tests/test_get_courses.py::test_include_hidden_marks_visibility PASSED   [ 33%]
-  tests/test_get_courses.py::test_missing_visible_treated_as_visible PASSED [ 44%]
-  tests/test_report_logic.py::test_activity_pct_empty PASSED               [ 55%]
-  tests/test_report_logic.py::test_activity_pct_half PASSED                [ 66%]
-  tests/test_report_logic.py::test_activity_pct_failed_not_completed PASSED [ 77%]
-  tests/test_report_logic.py::test_activity_pct_all_done PASSED            [ 88%]
-  tests/test_report_logic.py::test_read_courses_file_skips_header PASSED   [100%]
+  tests/test_get_courses.py::test_write_csv_has_header_and_rows PASSED     [ 10%]
+  tests/test_get_courses.py::test_default_excludes_hidden PASSED           [ 20%]
+  tests/test_get_courses.py::test_include_hidden_marks_visibility PASSED   [ 30%]
+  tests/test_get_courses.py::test_missing_visible_treated_as_visible PASSED [ 40%]
+  tests/test_report_logic.py::test_activity_pct_empty PASSED               [ 50%]
+  tests/test_report_logic.py::test_activity_pct_half PASSED                [ 60%]
+  tests/test_report_logic.py::test_activity_pct_failed_not_completed PASSED [ 70%]
+  tests/test_report_logic.py::test_activity_pct_all_done PASSED            [ 80%]
+  tests/test_report_logic.py::test_read_courses_file_skips_header PASSED   [ 90%]
+  tests/test_report_logic.py::test_read_courses_file_handles_csv_rows PASSED [100%]
 
-  ============================== 9 passed in 0.16s ===============================
+  ============================== 10 passed in 0.15s ==============================
 
-Result: 9/9 PASSED
+Result: 10/10 PASSED
 
 Test coverage summary:
   tests/test_get_courses.py (4 tests):
@@ -40,12 +41,13 @@ Test coverage summary:
                                                   Visibility column correctly set
     - test_missing_visible_treated_as_visible   : courses with missing 'visible' field treated as visible
 
-  tests/test_report_logic.py (5 tests):
-    - test_activity_pct_empty                   : 0 activities → "" (empty string, untracked)
+  tests/test_report_logic.py (6 tests):
+    - test_activity_pct_empty                   : 0 activities → "" (empty string)
     - test_activity_pct_half                    : 1 of 2 complete → 50 (integer)
     - test_activity_pct_failed_not_completed    : failed status ≠ complete → not counted
     - test_activity_pct_all_done                : all complete → 100 (integer)
-    - test_read_courses_file_skips_header       : CSV reader skips header row, returns IDs only
+    - test_read_courses_file_skips_header       : header rows and blank lines skipped
+    - test_read_courses_file_handles_csv_rows   : multi-column CSV rows → first field only
 
 --------------------------------------------------------------------------------
 SECTION 2: Live Moodle Server — Network Status
@@ -82,16 +84,15 @@ web-service token):
 
 Expected behaviour for each command:
   1. get_courses.py (visible only):  CSV with visible courses; hidden courses absent.
-  2. get_courses.py (include-hidden): CSV includes all courses; Visibility column
-                                       shows "Hidden" / "Visible".
+  2. get_courses.py (include-hidden): CSV includes all courses; Visible column
+                                       shows "Yes" / "No".
   3. Report (no allocation):          Excel report built; "Course Allocated" column
                                        absent; "Activity Completion %" column present;
-                                       WARNING logged about no --check_allocations flag.
+                                       WARNING logged about the default 6-month filter.
   4. Report (with allocation):        Excel report includes "Course Allocated" column;
                                        values are "Yes" / "No" per allocation source.
-  5. Report (--check_allocations,     WARNING emitted that no allocation source was
-     no source):                       provided; report still generates without the
-                                       "Course Allocated" column.
+  5. Report (--check_allocations,     ERROR emitted (ap.error); script exits with
+     no source):                       non-zero status. No report generated.
 
 --------------------------------------------------------------------------------
 SECTION 3: Previously Captured Live API Results (Planning Phase)
