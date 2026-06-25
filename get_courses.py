@@ -1,15 +1,5 @@
 #!/usr/bin/env python3
 """get_courses.py — list Moodle courses to CSV (visible-only by default)."""
-import argparse
-import csv
-import sys
-import time
-import urllib3
-import requests
-
-REQUEST_TIMEOUT = 120
-RETRY_COUNT = 3
-RETRY_SLEEP_SECONDS = 1.5
 
 
 def select_course_rows(courses, include_hidden):
