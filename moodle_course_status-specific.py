@@ -466,20 +466,21 @@ def _process_one_user(u, course, url, token, activity_columns, allocations_looku
                 allocated_flag = "Yes"
                 break
 
-    consolidated_row = [
-        uid,
-        u.get("fullname", ""),
-        "",  # Manager placeholder
-        u.get("email", ""),
-        cid,
-        cname,
-        allocated_flag,
-        ts_to_str(u.get("lastaccess")),
-        ts_to_str(u.get("lastcourseaccess")),
-        role_names(u),
-        c_pct,
-        c_status,
-    ]
+    consolidated_row = {
+        "User ID": uid,
+        "Full Name": u.get("fullname", ""),
+        "Manager": "",
+        "Email": u.get("email", ""),
+        "Course ID": cid,
+        "Course Name": cname,
+        "Course Allocated": allocated_flag,
+        "Last Access": ts_to_str(u.get("lastaccess")),
+        "Last Course Access": ts_to_str(u.get("lastcourseaccess")),
+        "Role(s)": role_names(u),
+        "Completion %": c_pct,
+        "Activity Completion %": activity_completion_pct(a_map),
+        "Course Completion Status": c_status,
+    }
 
     enrollment_row = {
         "User ID": uid,
@@ -577,6 +578,9 @@ def main():
                     help='Allocation definitions: "File.xlsx,Sheet,EmailCol,CourseCols"')
     ap.add_argument("--alloc_ctrl", help="Control Excel listing allocation sources")
     ap.add_argument("--alloc_ctrl_sheet", help="Sheet name inside alloc_ctrl workbook")
+    ap.add_argument("--check_allocations", action="store_true",
+                    help="Cross-reference enrolments against allocation source(s) and add the "
+                         "'Course Allocated' column. Requires --allocations or --alloc_ctrl.")
     ap.add_argument("--enrol_after", metavar="YYYY-MM-DD",
                     help=(
                         "Only include users whose last course access is on or after this date (YYYY-MM-DD). "
@@ -653,16 +657,20 @@ def main():
     if args.courses_file:
         specific_courses = read_courses_file(args.courses_file)
 
+    if args.check_allocations and not (args.allocations or args.alloc_ctrl):
+        ap.error("--check_allocations requires --allocations or --alloc_ctrl")
+
     allocations_lookup = {}
-    if args.allocations:
-        cli_allocs = load_allocations_from_cli_defs(args.allocations)
-        for k, v in cli_allocs.items():
-            allocations_lookup.setdefault(k, set()).update(v)
-    if args.alloc_ctrl:
-        ctrl_allocs = load_alloc_ctrl_file(args.alloc_ctrl, control_sheet=args.alloc_ctrl_sheet)
-        for k, v in ctrl_allocs.items():
-            allocations_lookup.setdefault(k, set()).update(v)
-    logger.info("Total users with allocations: %d", len(allocations_lookup))
+    if args.check_allocations:
+        if args.allocations:
+            cli_allocs = load_allocations_from_cli_defs(args.allocations)
+            for k, v in cli_allocs.items():
+                allocations_lookup.setdefault(k, set()).update(v)
+        if args.alloc_ctrl:
+            ctrl_allocs = load_alloc_ctrl_file(args.alloc_ctrl, control_sheet=args.alloc_ctrl_sheet)
+            for k, v in ctrl_allocs.items():
+                allocations_lookup.setdefault(k, set()).update(v)
+        logger.info("Total users with allocations: %d", len(allocations_lookup))
 
     if args.courseid:
         courses = get_all_courses(url, token, [str(args.courseid)])
@@ -699,13 +707,17 @@ def main():
 
     main_headers = [
         "User ID", "Full Name", "Manager", "Email",
-        "Course ID", "Course Name", "Course Allocated",
+        "Course ID", "Course Name",
+    ]
+    if args.check_allocations:
+        main_headers.append("Course Allocated")
+    main_headers += [
         "Last Access", "Last Course Access", "Role(s)",
-        "Completion %", "Course Completion Status",
+        "Completion %", "Activity Completion %", "Course Completion Status",
     ]
     ws_main.append(main_headers)
     for row in consolidated_all:
-        ws_main.append(row)
+        ws_main.append([row.get(h, "") for h in main_headers])
     autosize_columns(ws_main)
 
     for cshort, rows, act_cols in sorted(per_course_results, key=lambda x: x[0].lower()):
