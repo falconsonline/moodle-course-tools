@@ -527,7 +527,7 @@ def process_one_course(course, url, token, allocations_lookup, enrol_after_ts, u
         ]
         skipped = total - len(users)
         if skipped:
-            logger.info(
+            logger.warning(
                 "Course %s: skipped %d users whose last course access predates %s",
                 cname, skipped,
                 datetime.fromtimestamp(enrol_after_ts).strftime("%Y-%m-%d"),
@@ -641,7 +641,12 @@ def main():
         logger.info("Enrolment filter: using --enrol_after %s", enrol_after_dt.strftime("%Y-%m-%d"))
     else:
         enrol_after_dt = (now - timedelta(days=DEFAULT_ENROL_MONTHS * 30)).replace(hour=0, minute=0, second=0, microsecond=0)
-        logger.info("Enrolment filter: defaulting to %d months ago (%s)", DEFAULT_ENROL_MONTHS, enrol_after_dt.strftime("%Y-%m-%d"))
+        logger.warning(
+            "No --enrol_after/--enrol_days given: DEFAULTING to last %d months "
+            "(cutoff %s). Users whose last course access predates this are EXCLUDED "
+            "(never-accessed users are kept).",
+            DEFAULT_ENROL_MONTHS, enrol_after_dt.strftime("%Y-%m-%d"),
+        )
     enrol_after_ts = int(enrol_after_dt.timestamp())
 
     url = args.url.rstrip("/")
