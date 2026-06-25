@@ -106,15 +106,19 @@ def ts_to_str(ts):
 
 
 def read_courses_file(path):
-    """Read course identifiers, skipping blank lines and CSV header rows."""
-    headers = {"course id", "course name", "courseid"}
+    """Read course identifiers from a file, one per line or CSV first-column."""
+    headers = {"course id", "course name", "courseid", "visible"}
     out = []
     with open(path) as f:
         for line in f:
             s = line.strip()
-            if not s or s.lower() in headers:
+            if not s:
                 continue
-            out.append(s)
+            # Support CSV: take only the first comma-separated field
+            token = s.split(",")[0].strip()
+            if not token or token.lower() in headers:
+                continue
+            out.append(token)
     return out
 
 

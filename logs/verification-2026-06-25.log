@@ -41,10 +41,10 @@ Test coverage summary:
     - test_missing_visible_treated_as_visible   : courses with missing 'visible' field treated as visible
 
   tests/test_report_logic.py (5 tests):
-    - test_activity_pct_empty                   : 0 activities → "—" (em-dash, untracked)
-    - test_activity_pct_half                    : 1 of 2 complete → "50.0%"
+    - test_activity_pct_empty                   : 0 activities → "" (empty string, untracked)
+    - test_activity_pct_half                    : 1 of 2 complete → 50 (integer)
     - test_activity_pct_failed_not_completed    : failed status ≠ complete → not counted
-    - test_activity_pct_all_done                : all complete → "100.0%"
+    - test_activity_pct_all_done                : all complete → 100 (integer)
     - test_read_courses_file_skips_header       : CSV reader skips header row, returns IDs only
 
 --------------------------------------------------------------------------------
