@@ -442,7 +442,8 @@ def _process_one_user(u, course, url, token, activity_columns, allocations_looku
         "Completion %": c_pct,
     }
     for cmid, colname in activity_columns:
-        course_row[colname] = a_map.get(cmid, "Incomplete")
+        course_row[colname] = a_map.get(cmid, "—")
+    course_row["Activity Completion %"] = activity_completion_pct(a_map)
 
     email_lower = (u.get("email") or "").strip().lower()
     allocated_flag = "No"
@@ -703,7 +704,7 @@ def main():
             "Department", "Institution", "City", "Country",
             "Last Access", "Last Course Access", "Role(s)",
         ]
-        trailing = ["Completion %", "Course Completion Status"]
+        trailing = ["Completion %", "Activity Completion %", "Course Completion Status"]
         headers = base_headers + list(act_cols) + trailing
         ws.append(headers)
         for r in rows:
